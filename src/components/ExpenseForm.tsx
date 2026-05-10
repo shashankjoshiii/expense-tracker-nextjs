@@ -3,6 +3,13 @@
 import { useState } from "react";
 import { saveExpense } from "../lib/storage";
 
+type CategoryType =
+  | "food"
+  | "travel"
+  | "marketing"
+  | "utilities"
+  | "other";
+
 export default function ExpenseForm({
   onAdd,
   remainingBalance,
@@ -10,93 +17,170 @@ export default function ExpenseForm({
   onAdd: () => void;
   remainingBalance: number;
 }) {
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [category, setCategory] =
-    useState<"needs" | "wants" | "savings" | "">("");
-  const [error, setError] = useState("");
+  const [name, setName] =
+    useState("");
 
-  const submit = (e: React.FormEvent) => {
+  const [amount, setAmount] =
+    useState("");
+
+  const [category, setCategory] =
+    useState<
+      CategoryType | ""
+    >("");
+
+  const [error, setError] =
+    useState("");
+
+  const submit = (
+    e: React.FormEvent
+  ) => {
     e.preventDefault();
+
     setError("");
 
-    const value = Number(amount);
+    const expenseAmount =
+      Number(amount);
 
-    if (!value || value <= 0) {
-      setError("Please enter a valid amount");
+    if (!name.trim()) {
+      setError(
+        "Please enter expense name"
+      );
+      return;
+    }
+
+    if (
+      !expenseAmount ||
+      expenseAmount <= 0
+    ) {
+      setError(
+        "Please enter valid amount"
+      );
       return;
     }
 
     if (!category) {
-      setError("Please select a category");
+      setError(
+        "Please select category"
+      );
       return;
     }
 
-    if (value > remainingBalance) {
-      setError("Expense exceeds remaining balance");
+    // Balance validation
+    if (
+      expenseAmount >
+      remainingBalance
+    ) {
+      setError(
+        "Expense exceeds remaining balance"
+      );
       return;
     }
 
     saveExpense({
-      amount: value,
+      note: name,
+      amount:
+        expenseAmount,
       category,
-      note: note || "Expense",
       date: new Date().toISOString(),
     });
 
+    setName("");
     setAmount("");
-    setNote("");
     setCategory("");
+
     onAdd();
   };
 
   return (
-    <div className="bg-white p-5 rounded-2xl shadow-lg border">
-      <h3 className="text-lg font-bold mb-4">
-        Add Transaction
-      </h3>
+    <div className="bg-white p-5 md:p-6 rounded-2xl border shadow-sm">
+      
+      <h2 className="text-xl font-bold text-slate-900 mb-5">
+        Add New Expense
+      </h2>
 
-      <form onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+      <form
+        onSubmit={submit}
+        className="space-y-4"
+      >
+        <input
+          type="text"
+          placeholder="Expense name"
+          value={name}
+          onChange={(
+            e
+          ) =>
+            setName(
+              e.target.value
+            )
+          }
+          className="w-full border rounded-xl px-4 py-3"
+        />
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          
           <input
             type="number"
             placeholder="Amount (₹)"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="border rounded-lg px-3 py-2"
+            onChange={(
+              e
+            ) =>
+              setAmount(
+                e.target.value
+              )
+            }
+            className="border rounded-xl px-4 py-3"
           />
 
           <select
-            value={category}
-            onChange={(e) =>
-              setCategory(e.target.value as any)
+            value={
+              category
             }
-            className="border rounded-lg px-3 py-2"
+            onChange={(
+              e
+            ) =>
+              setCategory(
+                e.target
+                  .value as CategoryType
+              )
+            }
+            className="border rounded-xl px-4 py-3"
           >
-            <option value="">Select category</option>
-            <option value="needs">Needs</option>
-            <option value="wants">Wants</option>
-            <option value="savings">Savings</option>
+            <option value="">
+              Select category
+            </option>
+
+            <option value="food">
+              Food
+            </option>
+
+            <option value="travel">
+              Travel
+            </option>
+
+            <option value="marketing">
+              Marketing
+            </option>
+
+            <option value="utilities">
+              Utilities
+            </option>
+
+            <option value="other">
+              Other
+            </option>
           </select>
         </div>
 
-        <input
-          type="text"
-          placeholder="Note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          className="border rounded-lg px-3 py-2 w-full"
-        />
-
         {error && (
-          <p className="text-sm text-red-600">
+          <p className="text-red-600 text-sm">
             {error}
           </p>
         )}
 
         <button
           type="submit"
-          className="w-full bg-slate-900 text-white py-2 rounded-lg hover:bg-slate-800"
+          className="w-full bg-lime-500 py-3 rounded-xl font-semibold"
         >
           Add Expense
         </button>

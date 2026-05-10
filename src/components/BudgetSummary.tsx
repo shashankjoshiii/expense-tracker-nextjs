@@ -1,94 +1,137 @@
 import { Expense } from "../lib/storage";
-import { calculateBudget } from "../lib/budget";
+
+type CategoryType =
+  | "food"
+  | "travel"
+  | "marketing"
+  | "utilities"
+  | "other";
 
 export default function BudgetSummary({
-  salary,
   expenses,
 }: {
-  salary: number;
   expenses: Expense[];
 }) {
-  const budget = calculateBudget(salary);
-
-  const spent = expenses.reduce(
-    (acc, e) => {
-      acc[e.category] += e.amount;
-      acc.total += e.amount;
-      return acc;
-    },
-    { needs: 0, wants: 0, savings: 0, total: 0 }
+  // Total spent
+  const totalSpent = expenses.reduce(
+    (sum, exp) => sum + exp.amount,
+    0
   );
 
-  const categories = [
-    {
-      key: "needs",
-      label: "Needs",
-      limit: budget.needs,
-      used: spent.needs,
-      color: "bg-blue-500",
-      bg: "bg-blue-100",
-    },
-    {
-      key: "wants",
-      label: "Wants",
-      limit: budget.wants,
-      used: spent.wants,
-      color: "bg-purple-500",
-      bg: "bg-purple-100",
-    },
-    {
-      key: "savings",
-      label: "Savings",
-      limit: budget.savings,
-      used: spent.savings,
-      color: "bg-emerald-500",
-      bg: "bg-emerald-100",
-    },
-  ];
+  // Category totals
+  const categoryTotals: Record<CategoryType, number> = {
+    food: 0,
+    travel: 0,
+    marketing: 0,
+    utilities: 0,
+    other: 0,
+  };
+
+  expenses.forEach((exp) => {
+    categoryTotals[exp.category as CategoryType] += exp.amount;
+  });
+
+  // Highest spending category
+  const highestCategory = Object.entries(
+    categoryTotals
+  ).sort((a, b) => b[1] - a[1])[0];
+
+  const categoryColors = {
+    food: "bg-green-500",
+    travel: "bg-blue-500",
+    marketing: "bg-purple-500",
+    utilities: "bg-yellow-500",
+    other: "bg-slate-500",
+  };
 
   return (
-    <div className="space-y-6">
-      {categories.map((cat) => {
-        const limitPercent =
-          cat.limit > 0
-            ? Math.min((cat.used / cat.limit) * 100, 100)
-            : 0;
+    <div className="space-y-5">
+      {/* Top Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        
+        {/* Total Expenses */}
+        <div className="bg-white border rounded-2xl p-5 shadow-sm">
+          <p className="text-sm text-slate-500">
+            Total Expenses
+          </p>
 
-        const totalPercent =
-          spent.total > 0
-            ? Math.round((cat.used / spent.total) * 100)
-            : 0;
+          <h2 className="text-2xl font-bold text-slate-900 mt-1">
+            ₹{totalSpent.toLocaleString()}
+          </h2>
+        </div>
 
-        return (
-          <div
-            key={cat.key}
-            className="bg-white rounded-xl p-4 shadow-sm border"
-          >
-            <div className="flex justify-between items-center mb-2">
-              <span className="font-semibold">
-                {cat.label}
-              </span>
+        {/* Transactions */}
+        <div className="bg-white border rounded-2xl p-5 shadow-sm">
+          <p className="text-sm text-slate-500">
+            Transactions
+          </p>
 
-              <span className="text-sm text-slate-600">
-                {totalPercent}% of spending
-              </span>
-            </div>
+          <h2 className="text-2xl font-bold text-slate-900 mt-1">
+            {expenses.length}
+          </h2>
+        </div>
 
-            {/* Progress bar = limit usage */}
-            <div className={`w-full h-3 rounded-full ${cat.bg}`}>
-              <div
-                className={`h-3 rounded-full ${cat.color}`}
-                style={{ width: `${limitPercent}%` }}
-              />
-            </div>
+        {/* Highest Category */}
+        <div className="bg-white border rounded-2xl p-5 shadow-sm">
+          <p className="text-sm text-slate-500">
+            Highest Spending
+          </p>
 
-            <p className="text-xs text-slate-500 mt-2">
-              ₹{cat.used.toLocaleString()} of ₹
-              {cat.limit.toLocaleString()} budget
-            </p>
-          </div>
-        );
-      })}
+          <h2 className="text-xl font-bold text-slate-900 mt-1 capitalize">
+            {highestCategory?.[0] || "N/A"}
+          </h2>
+        </div>
+      </div>
+
+      {/* Category Breakdown */}
+      <div className="bg-white border rounded-2xl p-5 shadow-sm">
+        <h3 className="font-bold text-slate-800 mb-4">
+          Spending By Category
+        </h3>
+
+        <div className="space-y-4">
+          {Object.entries(categoryTotals).map(
+            ([category, amount]) => {
+              const percent =
+                totalSpent > 0
+                  ? Math.round(
+                      (amount / totalSpent) * 100
+                    )
+                  : 0;
+
+              return (
+                <div key={category}>
+                  
+                  {/* Label */}
+                  <div className="flex justify-between mb-1 text-sm">
+                    <span className="capitalize font-medium">
+                      {category}
+                    </span>
+
+                    <span className="text-slate-600">
+                      ₹{amount.toLocaleString()} ({percent}%)
+                    </span>
+                  </div>
+
+                  {/* Progress Bar */}
+                  <div className="w-full h-3 bg-slate-100 rounded-full">
+                    <div
+                      className={`h-3 rounded-full ${
+                        categoryColors[
+                          category as CategoryType
+                        ]
+                      }`}
+                      style={{
+                        width: `${percent}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            }
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,73 +1,204 @@
 "use client";
 
 import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-} from "recharts";
-
-const DATA = [
-  { name: "Needs", percent: 50, color: "#3b82f6" },
-  { name: "Wants", percent: 30, color: "#8b5cf6" },
-  { name: "Savings", percent: 20, color: "#10b981" },
-];
+  useEffect,
+  useState,
+} from "react";
 
 export default function SalaryPieChart({
-  salary,
+  totalAmount,
 }: {
-  salary: number;
+  totalAmount: number;
 }) {
-  const chartData = DATA.map((d) => ({
-    ...d,
-    value: Math.round(
-      salary * (d.percent / 100)
-    ),
-  }));
+  const API_KEY =
+    "e1d882781139d351fcef3682";
+
+  const [currency, setCurrency] =
+    useState("USD");
+
+  const [rate, setRate] =
+    useState<number | null>(
+      null
+    );
+
+  const [loading, setLoading] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  useEffect(() => {
+    const fetchRates =
+      async () => {
+        try {
+          setLoading(
+            true
+          );
+
+          setError(
+            ""
+          );
+
+          const response =
+            await fetch(
+              `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/INR`
+            );
+
+          if (
+            !response.ok
+          ) {
+            throw new Error(
+              "API error"
+            );
+          }
+
+          const data =
+            await response.json();
+
+          if (
+            !data
+              ?.conversion_rates
+          ) {
+            throw new Error(
+              "Invalid API response"
+            );
+          }
+
+          setRate(
+            data
+              .conversion_rates[
+              currency
+            ]
+          );
+        } catch {
+          setError(
+            "Failed to fetch live exchange rates"
+          );
+
+          setRate(
+            null
+          );
+        } finally {
+          setLoading(
+            false
+          );
+        }
+      };
+
+    fetchRates();
+  }, [currency]);
+
+  const convertedAmount =
+    rate
+      ? (
+          totalAmount *
+          rate
+        ).toFixed(
+          2
+        )
+      : "0.00";
 
   return (
-    <div className="bg-white p-6 rounded-2xl border shadow-sm">
+    <div className="bg-white p-5 sm:p-6 rounded-2xl border shadow-sm">
+
+      {/* Heading */}
       <h2 className="text-lg font-bold mb-4">
-        Budget Breakdown
+        Live Currency Converter
       </h2>
 
-      <div className="h-56">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={chartData}
-              dataKey="value"
-              innerRadius={60}
-              outerRadius={90}
-              paddingAngle={4}
-            >
-              {chartData.map((item, i) => (
-                <Cell
-                  key={i}
-                  fill={item.color}
-                />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
-      </div>
+      {/* Currency Dropdown */}
+      <select
+        value={
+          currency
+        }
+        onChange={(
+          e
+        ) =>
+          setCurrency(
+            e.target
+              .value
+          )
+        }
+        className="w-full border rounded-xl px-3 py-3 text-sm sm:text-base mb-4"
+      >
+        <option value="USD">
+          USD ($)
+        </option>
 
-      {/* Values BELOW chart – stable */}
-      <div className="grid grid-cols-3 gap-4 mt-4 text-center text-sm">
-        {chartData.map((item) => (
-          <div key={item.name}>
-            <p
-              className="font-semibold"
-              style={{ color: item.color }}
-            >
-              {item.name}
+        <option value="EUR">
+          EUR (€)
+        </option>
+
+        <option value="GBP">
+          GBP (£)
+        </option>
+
+        <option value="AED">
+          AED
+        </option>
+
+        <option value="JPY">
+          JPY (¥)
+        </option>
+      </select>
+
+      {/* Loading State */}
+      {loading && (
+        <p className="text-sm text-slate-500">
+          Fetching live rates...
+        </p>
+      )}
+
+      {/* Error State */}
+      {error && (
+        <div className="space-y-2">
+          
+          <p className="text-sm text-red-600">
+            {error}
+          </p>
+
+          <p className="text-sm text-slate-600">
+            Showing INR only
+          </p>
+
+          <p className="text-xl font-bold">
+            ₹
+            {totalAmount.toLocaleString()}
+          </p>
+        </div>
+      )}
+
+      {/* Success State */}
+      {!loading &&
+        !error &&
+        rate && (
+          <div className="space-y-2">
+
+            <p className="text-slate-600 text-sm sm:text-base">
+              Total Expenses (INR)
             </p>
-            <p>
-              ₹{item.value.toLocaleString()}
+
+            <p className="text-xl sm:text-2xl font-bold">
+              ₹
+              {totalAmount.toLocaleString()}
+            </p>
+
+            <hr className="my-2" />
+
+            <p className="text-slate-600 text-sm sm:text-base">
+              Converted Amount
+            </p>
+
+            <p className="text-2xl sm:text-3xl font-bold text-lime-600 break-words">
+              {
+                currency
+              }{" "}
+              {
+                convertedAmount
+              }
             </p>
           </div>
-        ))}
-      </div>
+        )}
     </div>
   );
 }
